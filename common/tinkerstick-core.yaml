@@ -1,0 +1,386 @@
+# TinkerStick shared configuration. Board files (tinkerstick-esp32c3.yaml) set the
+# substitutions and include this package.
+#
+# Required substitutions: firmware_version, stick_x_pin, stick_y_pin, button_pin,
+# led_pin, num_leds, manifest_url, dashboard_import_url, and the tuning values.
+#
+# What the end user does (no YAML):
+#   1. Plug in and connect it to Wi-Fi (hotspot, USB installer page, or Bluetooth).
+#   2. Home Assistant discovers it. Add it.
+#   3. Import the TinkerStick blueprint and pick an action for each direction
+#      and press in the HA UI.
+
+esphome:
+  name: tinkerstick
+  friendly_name: TinkerStick
+  name_add_mac_suffix: true          # every unit gets a unique name: tinkerstick-xxxxxx
+  project:
+    name: tinkerandcode.tinkerstick
+    version: "${firmware_version}"
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: calibrate
+        - light.turn_on:
+            id: ring
+            brightness: 35%      # overall ring cap (~original 30/255 setting is dimmer)
+            effect: Feedback
+
+logger:
+  level: INFO
+
+api:
+  # Actions Home Assistant can call to use the ring as a display
+  actions:
+    - action: show_level
+      variables:
+        level: int            # 0-100, drawn as a bar round the ring
+      then:
+        - lambda: |-
+            id(level_pct) = std::max(0, std::min(100, level));
+            id(overlay_mode) = 1;
+            id(overlay_until) = millis() + 1500;
+    - action: show_color
+      variables:
+        red: int
+        green: int
+        blue: int
+        duration_ms: int      # 0 = until the stick is next used
+      then:
+        - lambda: |-
+            id(overlay_color) = Color(red, green, blue);
+            id(overlay_mode) = 2;
+            id(overlay_until) = duration_ms > 0 ? millis() + duration_ms : 0xFFFFFFFFu;
+
+# --- Updates ------------------------------------------------------------------
+http_request:
+  id: http
+  verify_ssl: true
+  timeout: 10s
+
+ota:
+  - platform: esphome      # pushes from your own ESPHome dashboard
+  - platform: http_request # pulls from the published manifest
+
+update:
+  - platform: http_request
+    id: fw_update
+    name: Firmware
+    source: ${manifest_url}
+    update_interval: 24h   # checks at boot, then once a day
+
+# --- Wi-Fi onboarding -------------------------------------------------------
+# No credentials are baked in. Three ways in:
+#   * "tinkerstick-xxxxxx" hotspot with a captive portal
+#   * Improv over USB serial  (web installer / ESPHome web)
+#   * Improv over Bluetooth   (Home Assistant companion app, improv-wifi.com);
+#     press the stick to approve
+wifi:
+  ap: {}               # hotspot named after the device: tinkerstick-xxxxxx
+
+captive_portal:
+
+improv_serial:
+
+esp32_ble:
+
+improv_ble:
+  authorizer: stick_button
+  authorized_duration: 1min
+
+# Adoption in the ESPHome dashboard pulls this config from GitHub.
+dashboard_import:
+  package_import_url: ${dashboard_import_url}
+  import_full_config: false
+
+globals:
+  - id: cx
+    type: float
+    initial_value: "1.65"
+  - id: cy
+    type: float
+    initial_value: "1.65"
+  - id: cur_dir                  # -1 = centre, 0..7 = up, up_right ... up_left
+    type: int
+    initial_value: "-1"
+  - id: cand_dir
+    type: int
+    initial_value: "-1"
+  - id: cand_since
+    type: uint32_t
+    initial_value: "0"
+  - id: next_repeat
+    type: uint32_t
+    initial_value: "0"
+  - id: flash_until
+    type: uint32_t
+    initial_value: "0"
+  - id: overlay_mode             # 0 none, 1 level bar, 2 solid colour
+    type: int
+    initial_value: "0"
+  - id: overlay_until
+    type: uint32_t
+    initial_value: "0"
+  - id: level_pct
+    type: int
+    initial_value: "0"
+  - id: overlay_color
+    type: Color
+    initial_value: "Color(0, 0, 0)"
+
+sensor:
+  # Sampled directly by the interval below, never published (no log/HA spam)
+  - platform: adc
+    id: adc_x
+    pin: ${stick_x_pin}
+    attenuation: 12db
+    update_interval: never
+    internal: true
+  - platform: adc
+    id: adc_y
+    pin: ${stick_y_pin}
+    attenuation: 12db
+    update_interval: never
+    internal: true
+
+binary_sensor:
+  - platform: gpio
+    id: stick_button
+    name: Stick button
+    entity_category: diagnostic
+    pin:
+      number: ${button_pin}
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_on_off: 15ms
+    on_multi_click:
+      - timing:
+          - ON for at most 350ms
+          - OFF for at most 300ms
+          - ON for at most 350ms
+          - OFF for at least 200ms
+        then:
+          - lambda: 'id(joystick).trigger("double_click"); id(flash_until) = millis() + 180;'
+      - timing:
+          - ON for at least 600ms
+        then:
+          - lambda: 'id(joystick).trigger("long_press"); id(flash_until) = millis() + 400;'
+      - timing:
+          - ON for at most 350ms
+          - OFF for at least 300ms
+        then:
+          - lambda: 'id(joystick).trigger("click"); id(flash_until) = millis() + 180;'
+
+event:
+  - platform: template
+    id: joystick
+    name: Joystick
+    icon: mdi:gamepad-round
+    event_types:
+      - up
+      - up_right
+      - right
+      - down_right
+      - down
+      - down_left
+      - left
+      - up_left
+      - up_repeat
+      - up_right_repeat
+      - right_repeat
+      - down_right_repeat
+      - down_repeat
+      - down_left_repeat
+      - left_repeat
+      - up_left_repeat
+      - click
+      - double_click
+      - long_press
+
+text_sensor:
+  - platform: template
+    id: direction
+    name: Direction
+    icon: mdi:compass-outline
+    update_interval: never
+
+number:
+  - platform: template
+    id: deadzone
+    name: Dead zone
+    icon: mdi:circle-small
+    entity_category: config
+    min_value: 0.2
+    max_value: 0.8
+    step: 0.05
+    initial_value: 0.45
+    restore_value: true
+    optimistic: true
+
+button:
+  - platform: template
+    name: Recalibrate centre
+    icon: mdi:target
+    entity_category: config
+    on_press:
+      - script.execute: calibrate
+  - platform: restart
+    name: Restart
+    entity_category: diagnostic
+
+script:
+  - id: calibrate
+    then:
+      - lambda: |-
+          // Average the resting position. Leave the stick centred.
+          float sx = 0, sy = 0;
+          for (int i = 0; i < 32; i++) {
+            sx += id(adc_x).sample();
+            sy += id(adc_y).sample();
+            delay(2);
+          }
+          id(cx) = sx / 32.0f;
+          id(cy) = sy / 32.0f;
+          ESP_LOGI("tinkerstick", "Centre calibrated: x=%.3f V y=%.3f V", id(cx), id(cy));
+
+interval:
+  - interval: 10ms
+    then:
+      - lambda: |-
+          static const char *const DIRS[8] = {
+            "up", "up_right", "right", "down_right",
+            "down", "down_left", "left", "up_left"};
+
+          float x = (id(adc_x).sample() - id(cx)) / ${stick_span_v};
+          float y = (id(adc_y).sample() - id(cy)) / ${stick_span_v};
+          if (${swap_xy}) std::swap(x, y);
+          if (${invert_x}) x = -x;
+          if (${invert_y}) y = -y;
+          const float mag = sqrtf(x * x + y * y);
+          const uint32_t now = millis();
+
+          if (id(cur_dir) < 0) {
+            if (mag > id(deadzone).state) {
+              // 0 deg = up, increasing clockwise
+              float ang = atan2f(x, y) * 180.0f / M_PI;
+              if (ang < 0) ang += 360.0f;
+              int k = ((int) lroundf(ang / 45.0f)) % 8;
+              float d = ang - k * 45.0f;
+              if (d > 180.0f) d -= 360.0f;
+              if (d < -180.0f) d += 360.0f;
+              // Diagonals are narrower than cardinals
+              if ((k % 2) == 1 && fabsf(d) > ${diagonal_half_deg})
+                k = (k + (d > 0 ? 1 : 7)) % 8;
+
+              if (k != id(cand_dir)) {
+                id(cand_dir) = k;
+                id(cand_since) = now;
+              } else if (now - id(cand_since) >= ${stable_ms}) {
+                id(cur_dir) = k;
+                id(next_repeat) = now + ${hold_start_ms};
+                id(overlay_mode) = 0;
+                id(joystick).trigger(DIRS[k]);
+                id(direction).publish_state(DIRS[k]);
+              }
+            } else {
+              id(cand_dir) = -1;
+            }
+          } else {
+            if (mag < ${release_zone}) {
+              id(cur_dir) = -1;
+              id(cand_dir) = -1;
+              id(direction).publish_state("centre");
+            } else if ((int32_t) (now - id(next_repeat)) >= 0) {
+              id(next_repeat) = now + ${hold_repeat_ms};
+              id(joystick).trigger(std::string(DIRS[id(cur_dir)]) + "_repeat");
+            }
+          }
+
+light:
+  # The physical ring. Internal: drawn by the Feedback effect.
+  - platform: esp32_rmt_led_strip
+    id: ring
+    internal: true
+    pin: ${led_pin}
+    num_leds: ${num_leds}
+    chipset: WS2812
+    channel_colors: GRB
+    default_transition_length: 0s
+    restore_mode: ALWAYS_ON
+    effects:
+      - addressable_lambda:
+          name: Feedback
+          update_interval: 16ms
+          lambda: |-
+            const int n = it.size();
+            const uint32_t now = millis();
+            auto idx = [&](int i) {
+              int v = ${led_clockwise} ? (${led_offset} + i) : (${led_offset} - i);
+              return ((v % n) + n) % n;
+            };
+
+            // Accent colour/brightness comes from the "Accent" light in HA.
+            // Turning Accent off turns all ring feedback off.
+            auto &acc = id(accent)->current_values;
+            const bool acc_on = acc.is_on();
+            const float b = acc.get_brightness();
+            Color c((uint8_t) (acc.get_red() * b * 255),
+                    (uint8_t) (acc.get_green() * b * 255),
+                    (uint8_t) (acc.get_blue() * b * 255));
+
+            it.all() = Color::BLACK;
+            if (!acc_on) return;
+
+            if (id(overlay_mode) != 0 && (int32_t) (now - id(overlay_until)) >= 0)
+              id(overlay_mode) = 0;
+
+            if (id(cur_dir) >= 0) {
+              const int centre = id(cur_dir) * n / 8;
+              it[idx(centre - 1)] = c * 96;
+              it[idx(centre)] = c;
+              it[idx(centre + 1)] = c * 96;
+            } else if ((int32_t) (id(flash_until) - now) > 0) {
+              it.all() = c;
+            } else if (id(overlay_mode) == 1) {
+              const int lit = (id(level_pct) * n + 50) / 100;
+              for (int i = 0; i < lit; i++) it[idx(i)] = c;
+            } else if (id(overlay_mode) == 2) {
+              const Color &o = id(overlay_color);
+              it.all() = Color((uint8_t) (o.r * b), (uint8_t) (o.g * b), (uint8_t) (o.b * b));
+            }
+
+  # What Home Assistant sees: pick the feedback colour and brightness.
+  - platform: rgb
+    id: accent
+    name: Accent
+    icon: mdi:led-on
+    red: out_r
+    green: out_g
+    blue: out_b
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 0s
+    on_turn_on:
+      - light.turn_on:
+          id: ring
+          effect: Feedback
+
+output:
+  # Placeholder outputs: the Accent light only stores a colour for the effect
+  - platform: template
+    id: out_r
+    type: float
+    write_action:
+      - lambda: ""
+  - platform: template
+    id: out_g
+    type: float
+    write_action:
+      - lambda: ""
+  - platform: template
+    id: out_b
+    type: float
+    write_action:
+      - lambda: ""

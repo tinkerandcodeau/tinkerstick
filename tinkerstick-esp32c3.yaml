@@ -1,0 +1,39 @@
+# TinkerStick on an ESP32-C3 Super Mini (or any ESP32-C3 dev board with 4 MB flash).
+#
+# Wiring:
+#   Joystick (HW-504): VRx -> GPIO0, VRy -> GPIO1, SW -> GPIO4, +5V -> 3V3, GND -> GND
+#   16 x WS2812 ring:  DIN -> GPIO10, 5V (USB) -> 5V, GND -> GND
+#   Powered over USB-C.
+
+substitutions:
+  firmware_version: "0.1.0"
+  stick_x_pin: GPIO0
+  stick_y_pin: GPIO1
+  button_pin: GPIO4
+  led_pin: GPIO10
+  num_leds: "16"
+  manifest_url: https://tinkerandcodeau.github.io/tinkerstick/firmware/tinkerstick-esp32c3/manifest.json
+  dashboard_import_url: github://tinkerandcodeau/tinkerstick/tinkerstick-esp32c3.yaml@main
+
+  # Stick and ring tuning (carried over from the JoyDeck C3 firmware)
+  swap_xy: "true"
+  invert_x: "true"
+  invert_y: "true"
+  led_offset: "0"          # which LED index points UP
+  led_clockwise: "true"    # LED indices increase clockwise?
+  release_zone: "0.30"     # below this counts as back to centre
+  stable_ms: "40"          # direction must be steady this long
+  diagonal_half_deg: "18"  # diagonal sectors are 36 deg wide, cardinals 54 deg
+  hold_start_ms: "500"     # first "_repeat" event after holding this long
+  hold_repeat_ms: "250"    # then repeat this often while held
+  stick_span_v: "1.5"      # volts from centre to full deflection
+
+esp32:
+  variant: esp32c3
+  board: esp32-c3-devkitm-1
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+packages:
+  core: !include common/tinkerstick-core.yaml

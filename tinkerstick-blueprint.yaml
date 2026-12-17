@@ -1,0 +1,157 @@
+blueprint:
+  name: TinkerStick actions
+  description: >-
+    Choose what each TinkerStick direction and stick press does, from the Home
+    Assistant UI. Leave any action empty to ignore it. "While held" actions
+    repeat about four times a second while the stick stays pushed — ideal for
+    volume or brightness.
+  domain: automation
+  author: Tinker & Code
+  source_url: https://github.com/tinkerandcodeau/tinkerstick/blob/main/tinkerstick-blueprint.yaml
+  input:
+    joystick:
+      name: TinkerStick
+      description: The TinkerStick's "Joystick" event entity.
+      selector:
+        entity:
+          filter:
+            - domain: event
+              integration: esphome
+
+    directions:
+      name: Directions
+      icon: mdi:gamepad-round
+      input:
+        up:
+          name: Up
+          default: []
+          selector:
+            action: {}
+        up_right:
+          name: Up-right
+          default: []
+          selector:
+            action: {}
+        right:
+          name: Right
+          default: []
+          selector:
+            action: {}
+        down_right:
+          name: Down-right
+          default: []
+          selector:
+            action: {}
+        down:
+          name: Down
+          default: []
+          selector:
+            action: {}
+        down_left:
+          name: Down-left
+          default: []
+          selector:
+            action: {}
+        left:
+          name: Left
+          default: []
+          selector:
+            action: {}
+        up_left:
+          name: Up-left
+          default: []
+          selector:
+            action: {}
+
+    held:
+      name: While held (repeats)
+      icon: mdi:repeat
+      collapsed: true
+      input:
+        up_repeat:
+          name: Up held
+          default: []
+          selector:
+            action: {}
+        right_repeat:
+          name: Right held
+          default: []
+          selector:
+            action: {}
+        down_repeat:
+          name: Down held
+          default: []
+          selector:
+            action: {}
+        left_repeat:
+          name: Left held
+          default: []
+          selector:
+            action: {}
+
+    presses:
+      name: Stick presses
+      icon: mdi:gesture-tap
+      input:
+        click:
+          name: Click
+          default: []
+          selector:
+            action: {}
+        double_click:
+          name: Double click
+          default: []
+          selector:
+            action: {}
+        long_press:
+          name: Long press
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input joystick
+    not_from: [unavailable, unknown]
+
+conditions:
+  - "{{ trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+
+actions:
+  - variables:
+      event_type: "{{ trigger.to_state.attributes.event_type }}"
+  - choose:
+      - conditions: "{{ event_type == 'up' }}"
+        sequence: !input up
+      - conditions: "{{ event_type == 'up_right' }}"
+        sequence: !input up_right
+      - conditions: "{{ event_type == 'right' }}"
+        sequence: !input right
+      - conditions: "{{ event_type == 'down_right' }}"
+        sequence: !input down_right
+      - conditions: "{{ event_type == 'down' }}"
+        sequence: !input down
+      - conditions: "{{ event_type == 'down_left' }}"
+        sequence: !input down_left
+      - conditions: "{{ event_type == 'left' }}"
+        sequence: !input left
+      - conditions: "{{ event_type == 'up_left' }}"
+        sequence: !input up_left
+      - conditions: "{{ event_type == 'up_repeat' }}"
+        sequence: !input up_repeat
+      - conditions: "{{ event_type == 'right_repeat' }}"
+        sequence: !input right_repeat
+      - conditions: "{{ event_type == 'down_repeat' }}"
+        sequence: !input down_repeat
+      - conditions: "{{ event_type == 'left_repeat' }}"
+        sequence: !input left_repeat
+      - conditions: "{{ event_type == 'click' }}"
+        sequence: !input click
+      - conditions: "{{ event_type == 'double_click' }}"
+        sequence: !input double_click
+      - conditions: "{{ event_type == 'long_press' }}"
+        sequence: !input long_press

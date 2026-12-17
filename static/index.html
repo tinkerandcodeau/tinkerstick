@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TinkerStick — set up your stick</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root { --ink:#1d1b19; --paper:#f6f2ea; --accent:#e8731a; --muted:#6b645c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--paper); }
+    main { max-width: 680px; margin: 0 auto; padding: 48px 22px 64px; }
+    h1 { font-size: 2.1rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+    .tag { color: var(--muted); margin: 0 0 32px; }
+    .stick { position: relative; width: 120px; height: 120px; margin: 0 0 28px; }
+    .stick::before { content:""; position:absolute; inset:0; border-radius:50%;
+            background: conic-gradient(from -22.5deg, var(--accent) 0 12.5%, #2a2622 12.5%);
+            -webkit-mask: radial-gradient(circle, transparent 47px, #000 48px);
+                    mask: radial-gradient(circle, transparent 47px, #000 48px); }
+    .stick::after { content:""; position:absolute; left:38px; top:38px; width:44px; height:44px; border-radius:50%;
+            background: radial-gradient(circle at 40% 35%, #5a534c, #1d1b19); }
+    ol { padding-left: 1.2em; } li { margin-bottom: 12px; }
+    .card { background:#fff; border-radius: 14px; padding: 22px 24px; margin: 24px 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    esp-web-install-button button[slot="activate"], a.button { display:inline-block; background: var(--accent); color:#fff; border:0; border-radius: 10px;
+            padding: 12px 22px; font: 600 1rem system-ui; cursor: pointer; text-decoration: none; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+    td { padding: 6px 8px 6px 0; vertical-align: top; border-bottom: 1px solid #efe9df; }
+    small, .muted { color: var(--muted); }
+    code { background:#efe9df; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="stick" aria-hidden="true"></div>
+  <h1>TinkerStick</h1>
+  <p class="tag">A joystick remote for Home Assistant. Push, click, done. Made in Melbourne by Tinker &amp; Code.</p>
+
+  <div class="card">
+    <h2>1. Connect to Wi-Fi</h2>
+    <p>Plug the TinkerStick into USB-C power. Pick one way to connect it:</p>
+    <ol>
+      <li><b>Phone:</b> join the Wi-Fi network <code>tinkerstick-xxxxxx</code> (the last 6 characters are unique to your stick). A page opens. Choose your home network (2.4 GHz) and type its password.</li>
+      <li><b>Home Assistant app:</b> the stick appears under <i>Discovered</i> by Bluetooth (Improv). When asked, <b>press the stick down</b> to approve.</li>
+      <li><b>Computer:</b> plug the stick in with a USB-C data cable, then click <i>Connect</i> below (Chrome or Edge).</li>
+    </ol>
+    <esp-web-install-button manifest="firmware/manifest.json">
+      <button slot="activate">Connect</button>
+      <span slot="unsupported">Use Chrome or Edge on a computer to connect over USB.</span>
+      <span slot="not-allowed">This page must be opened over HTTPS.</span>
+    </esp-web-install-button>
+  </div>
+
+  <div class="card">
+    <h2>2. Add it to Home Assistant</h2>
+    <p>Go to <i>Settings → Devices &amp; services</i>. The TinkerStick appears as a discovered ESPHome device. Click <i>Add</i>.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Choose what it does</h2>
+    <p>Import the TinkerStick blueprint, create an automation from it, pick your stick, and choose an action for each direction and press. No YAML needed.</p>
+    <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftinkerandcodeau%2Ftinkerstick%2Fblob%2Fmain%2Ftinkerstick-blueprint.yaml">Import the blueprint</a></p>
+    <table>
+      <tr><td><b>8 directions</b></td><td>Up, down, left, right and the four diagonals</td></tr>
+      <tr><td><b>While held</b></td><td>Up, down, left and right repeat while you hold the stick. Good for volume and brightness</td></tr>
+      <tr><td><b>Stick press</b></td><td>Click, double-click and long press</td></tr>
+    </table>
+    <p class="muted">The ring lights the direction you push. Change its colour and brightness with the stick's <i>Accent</i> light in Home Assistant, or turn Accent off for no light.</p>
+  </div>
+
+  <div class="card">
+    <h2>Updates</h2>
+    <p>The stick checks for new firmware once a day. When there is one, its <i>Firmware</i> entity in Home Assistant shows an update. Click <i>Install</i>.</p>
+  </div>
+
+  <p><small>If a direction triggers on its own, press <i>Recalibrate centre</i> on the device page in Home Assistant with the stick untouched. To make directions need a bigger push, raise <i>Dead zone</i>.</small></p>
+</main>
+</body>
+</html>
