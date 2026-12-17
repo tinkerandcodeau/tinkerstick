@@ -37,7 +37,7 @@ api:
         level: int            # 0-100, drawn as a bar round the ring
       then:
         - lambda: |-
-            id(level_pct) = std::max(0, std::min(100, level));
+            id(level_pct) = std::max<int>(0, std::min<int>(100, level));
             id(overlay_mode) = 1;
             id(overlay_until) = millis() + 1500;
     - action: show_color
