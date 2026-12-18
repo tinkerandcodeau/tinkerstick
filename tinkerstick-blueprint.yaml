@@ -11,7 +11,7 @@ blueprint:
   input:
     joystick:
       name: TinkerStick
-      description: The TinkerStick's "Joystick" event entity.
+      description: Your TinkerStick (listed under its own name, for example "TinkerStick 820130").
       selector:
         entity:
           filter:

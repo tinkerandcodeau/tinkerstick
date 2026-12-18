@@ -99,7 +99,7 @@ with the `ch_*_color` substitutions.
 
 | Entity | Use |
 |---|---|
-| **Joystick** (event) | The events listed under Modes |
+| **TinkerStick** (event, the device's main entity, e.g. `event.tinkerstick_820130`) | The events listed under Modes |
 | **Direction** (text) | Current direction or `centre` |
 | **Mode** (select) | Flat or Channels |
 | **Channel** (text) | Selected channel in Channels mode, `none` while selecting, `off` in Flat mode |

@@ -203,7 +203,9 @@ binary_sensor:
 event:
   - platform: template
     id: joystick
-    name: Joystick
+    # No name: this is the device's main entity, so Home Assistant shows it as
+    # the device itself ("TinkerStick 820130", event.tinkerstick_820130).
+    name: None
     icon: mdi:gamepad-round
     event_types:
       - up

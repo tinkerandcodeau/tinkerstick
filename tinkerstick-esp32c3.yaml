@@ -6,7 +6,7 @@
 #   Powered over USB-C.
 
 substitutions:
-  firmware_version: "0.2.0"
+  firmware_version: "0.2.1"
   stick_x_pin: GPIO0
   stick_y_pin: GPIO1
   button_pin: GPIO4

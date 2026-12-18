@@ -13,7 +13,7 @@ blueprint:
   input:
     joystick:
       name: TinkerStick
-      description: The TinkerStick's "Joystick" event entity.
+      description: Your TinkerStick (listed under its own name, for example "TinkerStick 820130").
       selector:
         entity:
           filter:
@@ -190,7 +190,7 @@ max_exceeded: silent
 
 variables:
   joystick_entity: !input joystick
-  # The Channel sensor on the same device as the chosen Joystick entity
+  # The Channel sensor on the same device as the chosen stick
   channel_entity: >-
     {{ device_entities(device_id(joystick_entity))
        | select('match', 'sensor\\.') | select('search', '_channel$')
