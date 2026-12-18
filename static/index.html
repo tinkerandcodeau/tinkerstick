@@ -26,7 +26,7 @@
     table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
     td { padding: 6px 8px 6px 0; vertical-align: top; border-bottom: 1px solid #efe9df; }
     small, .muted { color: var(--muted); }
-    code { background:#efe9df; padding: 1px 5px; border-radius: 4px; }
+    code { background:#efe9df; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -75,6 +75,10 @@
       <tr><td><b>Long press</b></td><td>Back to choosing a channel</td></tr>
     </table>
     <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftinkerandcodeau%2Ftinkerstick%2Fblob%2Fmain%2Ftinkerstick-channels-blueprint.yaml">Import the Channels blueprint</a></p>
+    <p class="muted"><b>Import button not working?</b> The first time, it asks for your Home Assistant address. Use the one you normally open Home Assistant with, including the port, for example <code>http://homeassistant.local:8123</code>. To fix a saved address, go to <a href="https://my.home-assistant.io">my.home-assistant.io</a>.
+      Or import by hand: in Home Assistant go to <i>Settings → Automations &amp; scenes → Blueprints → Import Blueprint</i> and paste one of these:</p>
+    <p class="muted"><small>Flat: <code>https://github.com/tinkerandcodeau/tinkerstick/blob/main/tinkerstick-blueprint.yaml</code><br>
+      Channels: <code>https://github.com/tinkerandcodeau/tinkerstick/blob/main/tinkerstick-channels-blueprint.yaml</code></small></p>
     <p class="muted">The ring lights the direction you push. Change its colour and brightness with the stick's <i>Accent</i> light in Home Assistant, or turn Accent off for no light.</p>
   </div>
 
