@@ -57,13 +57,24 @@
 
   <div class="card">
     <h2>3. Choose what it does</h2>
-    <p>Import the TinkerStick blueprint, create an automation from it, pick your stick, and choose an action for each direction and press. No YAML needed.</p>
-    <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftinkerandcodeau%2Ftinkerstick%2Fblob%2Fmain%2Ftinkerstick-blueprint.yaml">Import the blueprint</a></p>
+    <p>The stick has two modes. Pick one with its <i>Mode</i> setting in Home Assistant, then import the matching blueprint, create an automation from it, and choose your actions. No YAML needed.</p>
+    <h3>Flat</h3>
+    <p>Every push and press is its own action.</p>
     <table>
       <tr><td><b>8 directions</b></td><td>Up, down, left, right and the four diagonals</td></tr>
       <tr><td><b>While held</b></td><td>Up, down, left and right repeat while you hold the stick. Good for volume and brightness</td></tr>
       <tr><td><b>Stick press</b></td><td>Click, double-click and long press</td></tr>
     </table>
+    <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftinkerandcodeau%2Ftinkerstick%2Fblob%2Fmain%2Ftinkerstick-blueprint.yaml">Import the Flat blueprint</a></p>
+    <h3>Channels</h3>
+    <p>Up to four channels, for example lights, music, blinds and fan. Push <b>up, right, down or left</b> to select a channel, and the ring keeps that quarter lit in the channel's colour. Then:</p>
+    <table>
+      <tr><td><b>Up / down</b></td><td>Scroll, repeating while held. For example brightness or volume</td></tr>
+      <tr><td><b>Left / right</b></td><td>Two more actions for the channel</td></tr>
+      <tr><td><b>Click / double-click</b></td><td>For example on/off, or play/pause</td></tr>
+      <tr><td><b>Long press</b></td><td>Back to choosing a channel</td></tr>
+    </table>
+    <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftinkerandcodeau%2Ftinkerstick%2Fblob%2Fmain%2Ftinkerstick-channels-blueprint.yaml">Import the Channels blueprint</a></p>
     <p class="muted">The ring lights the direction you push. Change its colour and brightness with the stick's <i>Accent</i> light in Home Assistant, or turn Accent off for no light.</p>
   </div>
 

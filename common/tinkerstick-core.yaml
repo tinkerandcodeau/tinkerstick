@@ -7,8 +7,15 @@
 # What the end user does (no YAML):
 #   1. Plug in and connect it to Wi-Fi (hotspot, USB installer page, or Bluetooth).
 #   2. Home Assistant discovers it. Add it.
-#   3. Import the TinkerStick blueprint and pick an action for each direction
-#      and press in the HA UI.
+#   3. Import a TinkerStick blueprint and pick the actions in the HA UI.
+#
+# Two modes (the "Mode" select in Home Assistant):
+#   Flat      Each of the 8 directions and each press is its own action.
+#   Channels  Like the IKEA BILRESA: push up/right/down/left to pick a channel
+#             (the ring keeps that quarter lit), then up/down scroll (repeating
+#             while held), left/right, click and double-click act on that channel.
+#             Long press returns to channel selection.
+#   Event types for each mode are listed under event: below.
 
 esphome:
   name: tinkerstick
@@ -131,6 +138,15 @@ globals:
   - id: overlay_color
     type: Color
     initial_value: "Color(0, 0, 0)"
+  - id: channel                  # Channels mode: -1 = selecting, 0..3 = up, right, down, left
+    type: int
+    initial_value: "-1"
+  - id: repeat_ok                # false while the push that selected a channel is still held
+    type: bool
+    initial_value: "true"
+  - id: last_activity
+    type: uint32_t
+    initial_value: "0"
 
 sensor:
   # Sampled directly by the interval below, never published (no log/HA spam)
@@ -167,16 +183,22 @@ binary_sensor:
           - ON for at most 350ms
           - OFF for at least 200ms
         then:
-          - lambda: 'id(joystick).trigger("double_click"); id(flash_until) = millis() + 180;'
+          - script.execute:
+              id: press
+              kind: 1
       - timing:
           - ON for at least 600ms
         then:
-          - lambda: 'id(joystick).trigger("long_press"); id(flash_until) = millis() + 400;'
+          - script.execute:
+              id: press
+              kind: 2
       - timing:
           - ON for at most 350ms
           - OFF for at least 300ms
         then:
-          - lambda: 'id(joystick).trigger("click"); id(flash_until) = millis() + 180;'
+          - script.execute:
+              id: press
+              kind: 0
 
 event:
   - platform: template
@@ -203,6 +225,23 @@ event:
       - click
       - double_click
       - long_press
+      # Channels mode only. A ch_enter_<dir> marks picking a channel; the other
+      # ch_ events apply to the channel shown by the Channel sensor.
+      - ch_enter_up
+      - ch_enter_right
+      - ch_enter_down
+      - ch_enter_left
+      - ch_exit
+      - ch_up
+      - ch_right
+      - ch_down
+      - ch_left
+      - ch_up_repeat
+      - ch_right_repeat
+      - ch_down_repeat
+      - ch_left_repeat
+      - ch_click
+      - ch_double_click
 
 text_sensor:
   - platform: template
@@ -210,6 +249,28 @@ text_sensor:
     name: Direction
     icon: mdi:compass-outline
     update_interval: never
+  - platform: template
+    id: channel_name
+    name: Channel
+    icon: mdi:numeric
+    update_interval: never
+
+select:
+  - platform: template
+    id: mode
+    name: Mode
+    icon: mdi:gamepad-round-outline
+    entity_category: config
+    options:
+      - Flat
+      - Channels
+    initial_option: Flat
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          id(channel) = -1;
+          id(channel_name).publish_state(x == "Channels" ? "none" : "off");
 
 number:
   - platform: template
@@ -221,6 +282,18 @@ number:
     max_value: 0.8
     step: 0.05
     initial_value: 0.45
+    restore_value: true
+    optimistic: true
+  - platform: template
+    id: channel_timeout
+    name: Channel timeout
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 600
+    step: 5
+    initial_value: 0     # 0 = stay in the channel until a long press
     restore_value: true
     optimistic: true
 
@@ -236,6 +309,35 @@ button:
     entity_category: diagnostic
 
 script:
+  # Stick press: kind 0 = click, 1 = double click, 2 = long press
+  - id: press
+    parameters:
+      kind: int
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (id(mode).current_option() == std::string("Channels") && id(channel) >= 0) {
+            id(last_activity) = now;
+            if (kind == 2) {
+              id(exit_channel).execute();
+              return;
+            }
+            id(joystick).trigger(kind == 0 ? "ch_click" : "ch_double_click");
+            id(flash_until) = now + 180;
+            return;
+          }
+          static const char *const NAMES[3] = {"click", "double_click", "long_press"};
+          id(joystick).trigger(NAMES[kind]);
+          id(flash_until) = now + (kind == 2 ? 400 : 180);
+
+  - id: exit_channel
+    then:
+      - lambda: |-
+          id(channel) = -1;
+          id(channel_name).publish_state("none");
+          id(joystick).trigger("ch_exit");
+          id(flash_until) = millis() + 300;
+
   - id: calibrate
     then:
       - lambda: |-
@@ -285,9 +387,31 @@ interval:
               } else if (now - id(cand_since) >= ${stable_ms}) {
                 id(cur_dir) = k;
                 id(next_repeat) = now + ${hold_start_ms};
+                id(repeat_ok) = true;
                 id(overlay_mode) = 0;
-                id(joystick).trigger(DIRS[k]);
                 id(direction).publish_state(DIRS[k]);
+                const bool channels = id(mode).current_option() == std::string("Channels");
+                const bool cardinal = (k % 2) == 0;
+                if (!channels) {
+                  id(joystick).trigger(DIRS[k]);
+                } else if (id(channel) < 0) {
+                  if (cardinal) {
+                    // Pick a channel. Publish it before the event so it is
+                    // already current when the ch_ events that follow arrive.
+                    id(channel) = k / 2;
+                    id(channel_name).publish_state(DIRS[k]);
+                    id(joystick).trigger(std::string("ch_enter_") + DIRS[k]);
+                    id(repeat_ok) = false;       // this push only selects
+                    id(last_activity) = now;
+                  } else {
+                    id(joystick).trigger(DIRS[k]);  // diagonals keep their flat events
+                  }
+                } else if (cardinal) {
+                  id(joystick).trigger(std::string("ch_") + DIRS[k]);
+                  id(last_activity) = now;
+                } else {
+                  id(repeat_ok) = false;         // diagonals do nothing in a channel
+                }
               }
             } else {
               id(cand_dir) = -1;
@@ -297,11 +421,20 @@ interval:
               id(cur_dir) = -1;
               id(cand_dir) = -1;
               id(direction).publish_state("centre");
-            } else if ((int32_t) (now - id(next_repeat)) >= 0) {
+            } else if (id(repeat_ok) && (int32_t) (now - id(next_repeat)) >= 0) {
               id(next_repeat) = now + ${hold_repeat_ms};
-              id(joystick).trigger(std::string(DIRS[id(cur_dir)]) + "_repeat");
+              const bool in_channel = id(mode).current_option() == std::string("Channels") && id(channel) >= 0;
+              id(joystick).trigger((in_channel ? std::string("ch_") : std::string()) +
+                                   DIRS[id(cur_dir)] + "_repeat");
+              if (in_channel) id(last_activity) = now;
             }
           }
+
+          // Channels mode: drop back to channel selection after the timeout
+          const float timeout_s = id(channel_timeout).state;
+          if (id(channel) >= 0 && id(cur_dir) < 0 && timeout_s > 0 &&
+              now - id(last_activity) > (uint32_t) (timeout_s * 1000.0f))
+            id(exit_channel).execute();
 
 light:
   # The physical ring. Internal: drawn by the Feedback effect.
@@ -335,8 +468,24 @@ light:
                     (uint8_t) (acc.get_green() * b * 255),
                     (uint8_t) (acc.get_blue() * b * 255));
 
+            // Channels mode: each channel has its own colour (up, right, down, left)
+            static const Color CH_COLORS[4] = {
+              Color(${ch_up_color}), Color(${ch_right_color}),
+              Color(${ch_down_color}), Color(${ch_left_color})};
+            const int ch = id(channel);
+            if (ch >= 0) {
+              const Color &cc = CH_COLORS[ch];
+              c = Color((uint8_t) (cc.r * b), (uint8_t) (cc.g * b), (uint8_t) (cc.b * b));
+            }
+
             it.all() = Color::BLACK;
             if (!acc_on) return;
+
+            // Keep the selected channel's quarter dimly lit
+            if (ch >= 0) {
+              const int centre = ch * 2 * n / 8;
+              for (int i = -1; i <= 1; i++) it[idx(centre + i)] = c * 40;
+            }
 
             if (id(overlay_mode) != 0 && (int32_t) (now - id(overlay_until)) >= 0)
               id(overlay_mode) = 0;

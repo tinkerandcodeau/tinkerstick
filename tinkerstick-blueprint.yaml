@@ -1,8 +1,8 @@
 blueprint:
-  name: TinkerStick actions
+  name: TinkerStick actions (flat)
   description: >-
-    Choose what each TinkerStick direction and stick press does, from the Home
-    Assistant UI. Leave any action empty to ignore it. "While held" actions
+    Flat mode: choose what each TinkerStick direction and stick press does, from
+    the Home Assistant UI. Leave any action empty to ignore it. "While held" actions
     repeat about four times a second while the stick stays pushed — ideal for
     volume or brightness.
   domain: automation

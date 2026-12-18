@@ -1,0 +1,277 @@
+blueprint:
+  name: TinkerStick channels
+  description: >-
+    Channels mode for the TinkerStick, like the IKEA BILRESA. Push up, right,
+    down or left to pick a channel; the ring keeps that quarter lit in the
+    channel's colour. Then up/down scroll (repeating while held), left/right,
+    click and double-click run that channel's actions. Long-press to go back
+    to channel selection. Set the stick's Mode to Channels first.
+    Leave any action empty to ignore it.
+  domain: automation
+  author: Tinker & Code
+  source_url: https://github.com/tinkerandcodeau/tinkerstick/blob/main/tinkerstick-channels-blueprint.yaml
+  input:
+    joystick:
+      name: TinkerStick
+      description: The TinkerStick's "Joystick" event entity.
+      selector:
+        entity:
+          filter:
+            - domain: event
+              integration: esphome
+    up_channel:
+      name: Up channel
+      description: "Push up to select. Ring: blue."
+      icon: mdi:numeric-1-circle-outline
+      collapsed: false
+      input:
+        up_select:
+          name: When selected
+          default: []
+          selector:
+            action: {}
+        up_scroll_up:
+          name: Scroll up (repeats while held)
+          default: []
+          selector:
+            action: {}
+        up_scroll_down:
+          name: Scroll down (repeats while held)
+          default: []
+          selector:
+            action: {}
+        up_left:
+          name: Push left
+          default: []
+          selector:
+            action: {}
+        up_right:
+          name: Push right
+          default: []
+          selector:
+            action: {}
+        up_click:
+          name: Click
+          default: []
+          selector:
+            action: {}
+        up_double_click:
+          name: Double click
+          default: []
+          selector:
+            action: {}
+    right_channel:
+      name: Right channel
+      description: "Push right to select. Ring: green."
+      icon: mdi:numeric-2-circle-outline
+      collapsed: true
+      input:
+        right_select:
+          name: When selected
+          default: []
+          selector:
+            action: {}
+        right_scroll_up:
+          name: Scroll up (repeats while held)
+          default: []
+          selector:
+            action: {}
+        right_scroll_down:
+          name: Scroll down (repeats while held)
+          default: []
+          selector:
+            action: {}
+        right_left:
+          name: Push left
+          default: []
+          selector:
+            action: {}
+        right_right:
+          name: Push right
+          default: []
+          selector:
+            action: {}
+        right_click:
+          name: Click
+          default: []
+          selector:
+            action: {}
+        right_double_click:
+          name: Double click
+          default: []
+          selector:
+            action: {}
+    down_channel:
+      name: Down channel
+      description: "Push down to select. Ring: orange."
+      icon: mdi:numeric-3-circle-outline
+      collapsed: true
+      input:
+        down_select:
+          name: When selected
+          default: []
+          selector:
+            action: {}
+        down_scroll_up:
+          name: Scroll up (repeats while held)
+          default: []
+          selector:
+            action: {}
+        down_scroll_down:
+          name: Scroll down (repeats while held)
+          default: []
+          selector:
+            action: {}
+        down_left:
+          name: Push left
+          default: []
+          selector:
+            action: {}
+        down_right:
+          name: Push right
+          default: []
+          selector:
+            action: {}
+        down_click:
+          name: Click
+          default: []
+          selector:
+            action: {}
+        down_double_click:
+          name: Double click
+          default: []
+          selector:
+            action: {}
+    left_channel:
+      name: Left channel
+      description: "Push left to select. Ring: purple."
+      icon: mdi:numeric-4-circle-outline
+      collapsed: true
+      input:
+        left_select:
+          name: When selected
+          default: []
+          selector:
+            action: {}
+        left_scroll_up:
+          name: Scroll up (repeats while held)
+          default: []
+          selector:
+            action: {}
+        left_scroll_down:
+          name: Scroll down (repeats while held)
+          default: []
+          selector:
+            action: {}
+        left_left:
+          name: Push left
+          default: []
+          selector:
+            action: {}
+        left_right:
+          name: Push right
+          default: []
+          selector:
+            action: {}
+        left_click:
+          name: Click
+          default: []
+          selector:
+            action: {}
+        left_double_click:
+          name: Double click
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  joystick_entity: !input joystick
+  # The Channel sensor on the same device as the chosen Joystick entity
+  channel_entity: >-
+    {{ device_entities(device_id(joystick_entity))
+       | select('match', 'sensor\\.') | select('search', '_channel$')
+       | first | default('') }}
+
+triggers:
+  - trigger: state
+    entity_id: !input joystick
+    not_from: [unavailable, unknown]
+
+conditions:
+  - "{{ trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+  - "{{ trigger.to_state.attributes.event_type.startswith('ch_') }}"
+
+actions:
+  - variables:
+      event_type: "{{ trigger.to_state.attributes.event_type }}"
+      ch: >-
+        {% if event_type.startswith('ch_enter_') %}{{ event_type[9:] }}
+        {%- else %}{{ states(channel_entity) }}{% endif %}
+      act: >-
+        {%- set map = {'ch_up': 'scroll_up', 'ch_up_repeat': 'scroll_up',
+                      'ch_down': 'scroll_down', 'ch_down_repeat': 'scroll_down',
+                      'ch_left': 'left', 'ch_right': 'right',
+                      'ch_click': 'click', 'ch_double_click': 'double_click'} -%}
+        {% if event_type.startswith('ch_enter_') %}select
+        {%- else %}{{ map.get(event_type, 'none') }}{% endif %}
+  - choose:
+      - conditions: "{{ ch == 'up' and act == 'select' }}"
+        sequence: !input up_select
+      - conditions: "{{ ch == 'up' and act == 'scroll_up' }}"
+        sequence: !input up_scroll_up
+      - conditions: "{{ ch == 'up' and act == 'scroll_down' }}"
+        sequence: !input up_scroll_down
+      - conditions: "{{ ch == 'up' and act == 'left' }}"
+        sequence: !input up_left
+      - conditions: "{{ ch == 'up' and act == 'right' }}"
+        sequence: !input up_right
+      - conditions: "{{ ch == 'up' and act == 'click' }}"
+        sequence: !input up_click
+      - conditions: "{{ ch == 'up' and act == 'double_click' }}"
+        sequence: !input up_double_click
+      - conditions: "{{ ch == 'right' and act == 'select' }}"
+        sequence: !input right_select
+      - conditions: "{{ ch == 'right' and act == 'scroll_up' }}"
+        sequence: !input right_scroll_up
+      - conditions: "{{ ch == 'right' and act == 'scroll_down' }}"
+        sequence: !input right_scroll_down
+      - conditions: "{{ ch == 'right' and act == 'left' }}"
+        sequence: !input right_left
+      - conditions: "{{ ch == 'right' and act == 'right' }}"
+        sequence: !input right_right
+      - conditions: "{{ ch == 'right' and act == 'click' }}"
+        sequence: !input right_click
+      - conditions: "{{ ch == 'right' and act == 'double_click' }}"
+        sequence: !input right_double_click
+      - conditions: "{{ ch == 'down' and act == 'select' }}"
+        sequence: !input down_select
+      - conditions: "{{ ch == 'down' and act == 'scroll_up' }}"
+        sequence: !input down_scroll_up
+      - conditions: "{{ ch == 'down' and act == 'scroll_down' }}"
+        sequence: !input down_scroll_down
+      - conditions: "{{ ch == 'down' and act == 'left' }}"
+        sequence: !input down_left
+      - conditions: "{{ ch == 'down' and act == 'right' }}"
+        sequence: !input down_right
+      - conditions: "{{ ch == 'down' and act == 'click' }}"
+        sequence: !input down_click
+      - conditions: "{{ ch == 'down' and act == 'double_click' }}"
+        sequence: !input down_double_click
+      - conditions: "{{ ch == 'left' and act == 'select' }}"
+        sequence: !input left_select
+      - conditions: "{{ ch == 'left' and act == 'scroll_up' }}"
+        sequence: !input left_scroll_up
+      - conditions: "{{ ch == 'left' and act == 'scroll_down' }}"
+        sequence: !input left_scroll_down
+      - conditions: "{{ ch == 'left' and act == 'left' }}"
+        sequence: !input left_left
+      - conditions: "{{ ch == 'left' and act == 'right' }}"
+        sequence: !input left_right
+      - conditions: "{{ ch == 'left' and act == 'click' }}"
+        sequence: !input left_click
+      - conditions: "{{ ch == 'left' and act == 'double_click' }}"
+        sequence: !input left_double_click

@@ -6,7 +6,7 @@
 #   Powered over USB-C.
 
 substitutions:
-  firmware_version: "0.1.0"
+  firmware_version: "0.2.0"
   stick_x_pin: GPIO0
   stick_y_pin: GPIO1
   button_pin: GPIO4
@@ -27,6 +27,12 @@ substitutions:
   hold_start_ms: "500"     # first "_repeat" event after holding this long
   hold_repeat_ms: "250"    # then repeat this often while held
   stick_span_v: "1.5"      # volts from centre to full deflection
+
+  # Channels mode colours (R, G, B), shown on the ring for the selected channel
+  ch_up_color: "0, 96, 255"     # blue
+  ch_right_color: "0, 224, 64"  # green
+  ch_down_color: "255, 80, 0"   # orange
+  ch_left_color: "144, 0, 255"  # purple
 
 esp32:
   variant: esp32c3

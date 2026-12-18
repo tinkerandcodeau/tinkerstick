@@ -24,7 +24,8 @@ ESP32-C3 Super Mini, HW-504 joystick, 16 × WS2812 ring.
 |---|---|
 | `tinkerstick-esp32c3.yaml` | Board file: pins, version, update URL, stick and ring tuning |
 | `common/tinkerstick-core.yaml` | Shared config: stick, ring, events, settings, Wi-Fi onboarding, updates |
-| `tinkerstick-blueprint.yaml` | Home Assistant blueprint for choosing actions |
+| `tinkerstick-blueprint.yaml` | Blueprint for **Flat** mode: one action per direction and press |
+| `tinkerstick-channels-blueprint.yaml` | Blueprint for **Channels** mode: 4 channels, each with scroll, left/right and presses |
 | `static/index.html` | Setup page with the USB web installer (GitHub Pages) |
 | `scripts/` | Write the OTA and web-installer manifests |
 | `.github/workflows/` | `ci.yml` builds every push; `release.yml` builds and publishes releases |
@@ -65,12 +66,44 @@ No Wi-Fi details are compiled in, so one binary works for every unit. Each unit
 names itself `tinkerstick-xxxxxx` from its MAC address. Keep the stick centred
 while it boots, because it calibrates the centre at startup.
 
+## Modes
+
+Choose the mode with the stick's **Mode** setting in Home Assistant, then use the
+matching blueprint.
+
+**Flat** (default): each push and press is its own action.
+
+| Input | Event |
+|---|---|
+| 8 directions | `up`, `up_right` … `up_left` |
+| Held (after 0.5 s, every 0.25 s) | `<dir>_repeat` |
+| Stick press | `click`, `double_click`, `long_press` |
+
+**Channels** works like the IKEA BILRESA, and like the original JoyDeck's media mode.
+
+1. Push **up, right, down or left** to select that channel (`ch_enter_<dir>`).
+   The ring keeps that quarter lit in the channel's colour: blue, green, orange
+   or purple.
+2. In the channel, **up/down** scroll (`ch_up` / `ch_down`, repeating while
+   held as `ch_up_repeat` / `ch_down_repeat`). **Left/right** fire `ch_left` /
+   `ch_right`. **Click** and **double-click** fire `ch_click` / `ch_double_click`.
+3. A **long press** goes back to channel selection (`ch_exit`). This also happens
+   after **Channel timeout** seconds of no use (0 = never).
+
+The **Channel** sensor shows the selected channel (`up`, `right`, `down`, `left`,
+or `none`). While selecting a channel, diagonals and presses still send their
+flat events. Inside a channel, diagonals do nothing. Change the channel colours
+with the `ch_*_color` substitutions.
+
 ## What Home Assistant sees
 
 | Entity | Use |
 |---|---|
-| **Joystick** (event) | `up`, `up_right` … `up_left`; `<dir>_repeat` while held; `click`, `double_click`, `long_press` |
+| **Joystick** (event) | The events listed under Modes |
 | **Direction** (text) | Current direction or `centre` |
+| **Mode** (select) | Flat or Channels |
+| **Channel** (text) | Selected channel in Channels mode, `none` while selecting, `off` in Flat mode |
+| **Channel timeout** (number) | Seconds before a channel deselects itself (0 = never) |
 | **Accent** (light) | Colour and brightness of the ring feedback. Off = no feedback |
 | **Dead zone** (number) | How far to push before a direction counts (default 0.45) |
 | **Recalibrate centre** (button) | Re-zero the stick |
