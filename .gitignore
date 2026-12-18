@@ -4,6 +4,7 @@ case/
 # ESPHome build output and secrets
 .esphome/
 secrets.yaml
+.venv/
 site/
 
 .DS_Store

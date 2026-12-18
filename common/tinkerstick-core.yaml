@@ -30,6 +30,10 @@ logger:
   level: INFO
 
 api:
+  # No key is baked in: every unit ships the same firmware, and the key can be
+  # set per device at runtime. Until a key is set the API stays unencrypted, so
+  # any Home Assistant can still add the stick.
+  encryption: {}
   # Actions Home Assistant can call to use the ring as a display
   actions:
     - action: show_level
