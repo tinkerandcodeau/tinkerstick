@@ -39,6 +39,9 @@ ESP32-C3 Super Mini, HW-504 joystick, 16 × WS2812 ring.
 3. `release.yml` compiles the firmware, attaches the `.factory.bin` and `.ota.bin`
    to the release, and publishes the setup page and manifests to GitHub Pages.
 
+The Pages site also keeps the OTA files of the last 5 releases. A stick that
+checked before a new release can still install the version it was offered.
+
 Each stick checks
 `https://tinkerandcodeau.github.io/tinkerstick/firmware/tinkerstick-esp32c3/manifest.json`
 once a day. Home Assistant's **Firmware** entity then offers the update.
